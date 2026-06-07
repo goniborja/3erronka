@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="eu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hitzek bakarrik — 3 erronka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fbf2dd;
+    --ink:#141019;
+    --paper:#fffdf6;
+    --blue:#2f53ff;
+    --coral:#ff5b4e;
+    --lime:#b4ef2e;
+    --yellow:#ffcf33;
+    --violet:#9a6bff;
+    --sh:4px 4px 0 var(--ink);
+    --sh-lg:6px 6px 0 var(--ink);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:'Hanken Grotesk',system-ui,sans-serif; font-weight:500; line-height:1.5;
+    background-image:radial-gradient(var(--ink) 1.1px, transparent 1.1px);
+    background-size:26px 26px; background-position:-13px -13px;
+  }
+  .wrap{max-width:680px; margin:0 auto; padding:0 16px 120px;}
+
+  /* progress HUD */
+  .hud{position:sticky; top:0; z-index:30; background:var(--bg); padding:12px 0 10px; margin-bottom:4px;}
+  .bar{height:14px; border:3px solid var(--ink); border-radius:20px; background:var(--paper); overflow:hidden; box-shadow:var(--sh);}
+  .bar > i{display:block; height:100%; width:0; background:var(--lime); transition:width .4s cubic-bezier(.2,.8,.2,1);}
+  .hud .row{display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-family:'JetBrains Mono',monospace; font-weight:800; font-size:.72rem; letter-spacing:.06em;}
+  .hud .row .xp{color:var(--ink);}
+
+  /* masthead */
+  header.mast{padding:18px 0 8px;}
+  .kick{font-family:'JetBrains Mono',monospace; font-weight:800; font-size:.74rem; letter-spacing:.16em; background:var(--ink); color:var(--bg); display:inline-block; padding:5px 10px; border-radius:6px;}
+  h1{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:clamp(2.6rem,12vw,4.2rem); line-height:.9; margin:14px 0 6px; letter-spacing:-.02em;}
+  h1 .hl{background:var(--yellow); padding:0 .1em; box-decoration-break:clone; -webkit-box-decoration-break:clone;}
+  .sub{font-size:1.12rem; font-weight:700; margin:0;}
+
+  /* panels */
+  section.panel{display:none;}
+  section.panel.active{display:block; animation:pop .4s cubic-bezier(.2,.9,.3,1.2) both;}
+  @keyframes pop{from{opacity:0; transform:scale(.97) translateY(12px);}to{opacity:1; transform:none;}}
+
+  .tag{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:.9rem; letter-spacing:.04em; display:inline-block; background:var(--blue); color:#fff; padding:6px 14px; border:3px solid var(--ink); border-radius:8px; box-shadow:var(--sh); transform:rotate(-1.5deg); margin:14px 0 12px;}
+  h2{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:clamp(1.7rem,6vw,2.4rem); line-height:1; margin:6px 0 14px;}
+  p{margin:0 0 14px;}
+  .big{font-size:1.18rem; font-weight:700;}
+  .mut{font-size:.95rem; color:#5b5364; font-weight:500;}
+
+  /* intro stack */
+  .stack b{background:var(--lime); padding:0 .12em;}
+  .stack p{font-family:'Bricolage Grotesque',sans-serif; font-weight:700; font-size:clamp(1.3rem,5.5vw,1.9rem); line-height:1.1; margin:0 0 14px;}
+
+  /* versus */
+  .versus{display:grid; grid-template-columns:1fr; gap:14px; margin:16px 0;}
+  @media(min-width:560px){.versus{grid-template-columns:1fr 1fr;}}
+  .vcard{border:3px solid var(--ink); border-radius:12px; padding:14px 16px; box-shadow:var(--sh); background:var(--paper);}
+  .vcard .vt{font-family:'JetBrains Mono',monospace; font-weight:800; font-size:.66rem; letter-spacing:.1em; padding:3px 8px; border-radius:5px; display:inline-block; margin-bottom:10px;}
+  .vcard.speak{transform:rotate(-1deg);} .vcard.speak .vt{background:var(--coral); color:#fff;}
+  .vcard.write{transform:rotate(1deg); background:#eef1ff;} .vcard.write .vt{background:var(--blue); color:#fff;}
+  .vcard .vtx{font-size:1.12rem; font-weight:700; line-height:1.35;}
+
+  /* inputs */
+  label.q{display:block; font-family:'JetBrains Mono',monospace; font-weight:800; font-size:.72rem; letter-spacing:.08em; margin:18px 0 8px;}
+  textarea,input.line{width:100%; font-family:'Hanken Grotesk',sans-serif; font-weight:600; font-size:1.05rem; color:var(--ink); background:var(--paper); border:3px solid var(--ink); border-radius:10px; padding:12px 14px; box-shadow:var(--sh); resize:vertical;}
+  textarea{min-height:70px;}
+  textarea:focus,input.line:focus{outline:none; box-shadow:var(--sh-lg); transform:translate(-1px,-1px);}
+
+  /* buttons */
+  .btn{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:1rem; letter-spacing:.01em; border:3px solid var(--ink); border-radius:12px; padding:13px 20px; cursor:pointer; box-shadow:var(--sh); transition:transform .08s, box-shadow .08s; background:var(--lime); color:var(--ink);}
+  .btn:active{transform:translate(4px,4px); box-shadow:0 0 0 var(--ink);}
+  .btn.blue{background:var(--blue); color:#fff;}
+  .btn.send{background:var(--coral); color:#fff;}
+  .btn.full{width:100%; margin-top:14px;}
+
+  /* reveal */
+  .reveal{display:none; margin-top:16px;}
+  .reveal.show{display:block; animation:pop .35s cubic-bezier(.2,.9,.3,1.2) both;}
+  .moves{display:grid; gap:10px;}
+  .move{border:3px solid var(--ink); border-radius:12px; padding:12px 14px; box-shadow:var(--sh); background:var(--paper); display:flex; gap:12px; align-items:flex-start;}
+  .move .n{flex:0 0 auto; width:30px; height:30px; border-radius:8px; background:var(--ink); color:var(--lime); font-family:'JetBrains Mono',monospace; font-weight:800; display:flex; align-items:center; justify-content:center;}
+  .move b{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; display:block; font-size:1.05rem;}
+  .move span{font-size:.95rem; font-weight:500;}
+  code{font-family:'JetBrains Mono',monospace; font-weight:700; background:var(--yellow); padding:1px 5px; border-radius:4px; font-size:.85em;}
+
+  /* Literal Reader */
+  .reader{border:3px solid var(--ink); border-radius:14px; padding:14px 16px; background:#fff0ef; box-shadow:var(--sh); margin-top:6px;}
+  .reader .head{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
+  .reader .ava{width:40px; height:40px; border:3px solid var(--ink); border-radius:50%; background:var(--coral); color:#fff; display:flex; align-items:center; justify-content:center; font-size:1.2rem; font-weight:800;}
+  .reader .nm{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:.95rem;}
+  .reader .br{display:block; margin:7px 0; padding:8px 10px; border:2px solid var(--ink); border-radius:8px; background:var(--paper); font-weight:700; font-size:1rem;}
+
+  .duel{border:3px solid var(--ink); border-radius:16px; padding:16px; box-shadow:var(--sh-lg); background:var(--paper); margin:16px 0;}
+  .round-tag{font-family:'JetBrains Mono',monospace; font-weight:800; font-size:.7rem; letter-spacing:.1em; color:#fff; background:var(--ink); padding:4px 9px; border-radius:6px; display:inline-block; margin-bottom:10px;}
+  .round-tag.bonus{background:var(--violet);}
+  .bare{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:1.3rem; line-height:1.1; display:block;}
+
+  .confirm{margin-top:12px;}
+  .confirm .q2{font-weight:700; margin-bottom:8px; display:block;}
+  .pills{display:flex; gap:10px;}
+  .pill{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:1rem; border:3px solid var(--ink); border-radius:10px; padding:9px 22px; cursor:pointer; box-shadow:var(--sh); background:var(--paper); transition:transform .08s, box-shadow .08s;}
+  .pill:active{transform:translate(4px,4px); box-shadow:0 0 0 var(--ink);}
+  .pill.bai{background:var(--lime);} .pill.ez{background:#fff;}
+  .verdict{margin-top:12px; font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:1.1rem; min-height:1.2em;}
+  .verdict.hit{color:var(--coral);}
+
+  /* marking */
+  .legend{display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 16px;}
+  .lg{font-family:'JetBrains Mono',monospace; font-weight:800; font-size:.66rem; padding:5px 9px; border:2px solid var(--ink); border-radius:6px;}
+  .lg.l0{background:#dfe4ff;} .lg.l1{background:#ffe0dd;} .lg.l2{background:#fff0c2;}
+  .para{border:3px solid var(--ink); border-radius:12px; padding:16px; box-shadow:var(--sh); background:var(--paper); font-family:'Bricolage Grotesque',sans-serif; font-weight:700; font-size:1.18rem; line-height:1.4; margin:8px 0 16px;}
+  .mrow{display:flex; flex-direction:column; gap:8px; padding:12px 0; border-bottom:2px dotted var(--ink);}
+  @media(min-width:540px){.mrow{flex-direction:row; align-items:center; justify-content:space-between;}}
+  .mrow .frag{font-family:'Bricolage Grotesque',sans-serif; font-weight:700; font-size:1.05rem;}
+  .mbtns{display:flex; gap:6px; flex-wrap:wrap;}
+  .mb{font-family:'JetBrains Mono',monospace; font-weight:800; font-size:.64rem; border:2px solid var(--ink); border-radius:7px; padding:7px 9px; cursor:pointer; background:var(--paper); box-shadow:2px 2px 0 var(--ink); transition:transform .07s;}
+  .mb:active{transform:translate(2px,2px); box-shadow:0 0 0 var(--ink);}
+  .mb[data-l="0"][data-on="1"]{background:var(--blue); color:#fff;}
+  .mb[data-l="1"][data-on="1"]{background:var(--coral); color:#fff;}
+  .mb[data-l="2"][data-on="1"]{background:var(--yellow);}
+
+  .note{border:3px solid var(--ink); border-radius:14px; padding:14px 16px; box-shadow:var(--sh); background:var(--yellow); font-weight:700; margin:18px 0;}
+  .note.lime{background:var(--lime);}
+
+  /* closing */
+  .arc{list-style:none; padding:0; margin:14px 0;}
+  .arc li{font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:1.25rem; padding:10px 0 10px 38px; position:relative;}
+  .arc li::before{content:"✓"; position:absolute; left:0; top:8px; width:26px; height:26px; background:var(--lime); border:3px solid var(--ink); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.9rem;}
+  .door{border:3px solid var(--ink); border-radius:16px; background:var(--ink); color:var(--bg); padding:20px; box-shadow:var(--sh-lg); text-align:center; margin-top:18px;}
+  .door .big{font-family:'Bricolage Grotesque',sans-serif; font-size:1.5rem; color:var(--lime); margin-bottom:6px;}
+
+  /* nav */
+  .nav{display:flex; gap:10px; margin-top:30px;}
+  .nav .btn{flex:1;}
+  .reset{display:block; margin:26px auto 0; font-family:'JetBrains Mono',monospace; font-weight:700; font-size:.72rem; background:none; border:none; text-decoration:underline; cursor:pointer; color:#5b5364;}
+
+  /* confetti */
+  #fx{position:fixed; inset:0; pointer-events:none; z-index:60; overflow:hidden;}
+  .conf{position:absolute; width:11px; height:11px; border:2px solid var(--ink);}
+</style>
+</head>
+<body>
+<div id="fx"></div>
+<div class="wrap">
+
+  <div class="hud">
+    <div class="bar"><i id="prog"></i></div>
+    <div class="row"><span class="xp" id="xplabel">HASI</span><span id="hudscore"></span></div>
+  </div>
+
+  <header class="mast">
+    <span class="kick">1. FASEA · 3 ERRONKA</span>
+    <h1>HITZEK <span class="hl">BAKARRIK</span></h1>
+    <p class="sub">Irakurleak ez du zure burua irakurtzen.</p>
+  </header>
+
+  <!-- SARRERA -->
+  <section class="panel active" data-title="Sarrera" data-xp="HASI">
+    <div class="stack">
+      <p>Hizketan, bestea <b>aurrean</b> duzu. Keinuak ikusten ditu. Galde diezazuke.</p>
+      <p>Idatziz? <b>Ez dago inor.</b> Zure hitzak baino ez ditu.</p>
+      <p>Beraz: esan ez duzuna… <b>galduta dago.</b></p>
+    </div>
+    <p class="mut">3 erronka. Ez dugu ezer zuzenduko — ikusi, sentitu, harrapatu.</p>
+  </section>
+
+  <!-- ERRONKA 1 -->
+  <section class="panel" data-title="1" data-xp="1. ERRONKA">
+    <span class="tag">1. ERRONKA</span>
+    <h2>Aurkitu kodea</h2>
+    <p class="big">Ideia bera, bi modutan. Hizketakoa <u>ez dago gaizki</u> — ahoz primeran doa. Baina idatzizkoak zerbait gehitu du. Zer?</p>
+
+    <div class="versus">
+      <div class="vcard speak"><span class="vt">HIZKETAN</span><div class="vtx">Atzo hor egon nintzen. Berandu zen. Ez nuen ikusi.</div></div>
+      <div class="vcard write"><span class="vt">IDATZIZ</span><div class="vtx">Atzo zinemaren aurrean egon nintzen, baina hain berandu iritsi nintzenez, Jon ez nuen ikusi.</div></div>
+    </div>
+
+    <label class="q" for="f1a">IDATZI ZER GEHITU DUEN</label>
+    <textarea id="f1a" data-k="f1a" placeholder="Idatzizkoak gehitu duena…"></textarea>
+    <button class="btn blue full" data-reveal="r1">IREKI KODEA ▸</button>
+
+    <div class="reveal" id="r1">
+      <h2 style="margin-top:18px;">3 mugimendu</h2>
+      <div class="moves">
+        <div class="move"><span class="n">1</span><div><b>Harremana izendatu</b><span>Lokarriak jarri ditu: <code>baina</code>, <code>-nez</code>. Hizketakoak zatiak solte zituen.</span></div></div>
+        <div class="move"><span class="n">2</span><div><b>Ideia itxi</b><span>Hiru esaldi labur batu eta osatu ditu, bakarra eginez.</span></div></div>
+        <div class="move"><span class="n">3</span><div><b>Ez da zure mende</b><span><code>hor</code> → <code>zinemaren aurrean</code>. <code>ikusi</code> → <code>Jon ikusi</code>. Aurrean egon gabe ulertzen da.</span></div></div>
+      </div>
+      <div class="note lime" style="margin-top:14px;">Hiru mugimendu hauek = <b>kodea</b>. Gogoratu: berriz behar dituzu.</div>
+
+      <span class="tag" style="background:var(--violet);">BONUS · benetan esandakoa</span>
+      <div class="versus">
+        <div class="vcard speak"><span class="vt">GRABAZIOA</span><div class="vtx">Ba ni hara joan nintzen, eta hori, ez zegoen inor, eta itxoin pixka bat, eta gero etorri zen.</div></div>
+        <div class="vcard write"><span class="vt">IDATZIZ</span><div class="vtx">Geltokira joan nintzen, baina ez zegoen inor; pixka batez itxaron ondoren, Maddi etorri zen.</div></div>
+      </div>
+      <p class="mut">Ahoz esandakoa, idatzita. Esatean dena ondo. Paperean, herren geratzen da.</p>
+    </div>
+  </section>
+
+  <!-- ERRONKA 2 -->
+  <section class="panel" data-title="2" data-xp="2. ERRONKA">
+    <span class="tag" style="background:var(--coral);">2. ERRONKA</span>
+    <h2>Duelua</h2>
+    <p class="big">Irakurle Literala <b>vs</b> ZU. Esaldi bat. Zuk badakizu zer esan nahi duzun. Berak EZ. Bidali eta ikusi.</p>
+
+    <!-- round 1 -->
+    <div class="duel" data-fork="0">
+      <span class="round-tag">1. TXANDA</span>
+      <span class="bare">Berandu iritsi naiz. Autobusa galdu dut.</span>
+      <label class="q" for="f2a">IDATZI ZURE ZENTZUA (lokarriarekin)</label>
+      <textarea id="f2a" data-k="f2a" placeholder="Berandu iritsi naiz, … autobusa galdu dut."></textarea>
+      <button class="btn send full" data-reveal="rr1">BIDALI IRAKURLEARI ▸</button>
+      <div class="reveal" id="rr1">
+        <div class="reader">
+          <div class="head"><div class="ava">◉</div><div class="nm">IRAKURLE LITERALA</div></div>
+          <p style="margin:0 0 4px;">Ni ez naiz zure burua. Hitzak bakarrik irakurtzen ditut. Eta hitzek hau diote:</p>
+          <span class="br">«Berandu iritsi naiz, <b>beraz</b> autobusa galdu dut.» — berandu, eta horregatik autobusa galdu.</span>
+          <span class="br">…edo hau: «Autobusa galdu duda<b>lako</b> iritsi naiz berandu.» — autobusa galdu, eta horregatik berandu.</span>
+          <p style="margin:6px 0 0;">Zeinek? Erabaki ezazu zuk — bestela <b>nik</b> erabakiko dut.</p>
+        </div>
+        <div class="confirm">
+          <span class="q2">Bi bide, hitz berberak. Harrapatu zaitu?</span>
+          <div class="pills"><button class="pill bai" data-yes>BAI</button><button class="pill ez" data-no>EZ</button></div>
+          <div class="verdict"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- round 2 -->
+    <div class="duel" data-fork="1">
+      <span class="round-tag">2. TXANDA</span>
+      <span class="bare">Haserretu egin naiz. Ez dit erantzun.</span>
+      <label class="q" for="f2b">IDATZI ZURE ZENTZUA</label>
+      <textarea id="f2b" data-k="f2b" placeholder="Haserretu egin naiz, … ez dit erantzun."></textarea>
+      <button class="btn send full" data-reveal="rr2">BIDALI IRAKURLEARI ▸</button>
+      <div class="reveal" id="rr2">
+        <div class="reader">
+          <div class="head"><div class="ava">◉</div><div class="nm">IRAKURLE LITERALA</div></div>
+          <span class="br">«Haserretu egin naiz, <b>beraz</b> ez dit erantzun.» — ni haserretu, eta horregatik berak isildu.</span>
+          <span class="br">…edo: «Ez dida<b>lako</b> erantzun, haserretu egin naiz.» — berak isildu, eta horregatik ni haserretu.</span>
+          <p style="margin:6px 0 0;">Nork eragin dio zeri? Hitzek ez dute esaten.</p>
+        </div>
+        <div class="confirm">
+          <span class="q2">Bi istorio kontrako. Harrapatu zaitu?</span>
+          <div class="pills"><button class="pill bai" data-yes>BAI</button><button class="pill ez" data-no>EZ</button></div>
+          <div class="verdict"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- round 3 -->
+    <div class="duel" data-fork="2">
+      <span class="round-tag bonus">BONUS TXANDA · zailagoa</span>
+      <span class="bare">Dirua aurreztu dut. Bidaia bat egingo dut.</span>
+      <label class="q" for="f2c">IDATZI ZURE ZENTZUA</label>
+      <textarea id="f2c" data-k="f2c" placeholder="Idatzi osorik…"></textarea>
+      <button class="btn send full" data-reveal="rr3">BIDALI IRAKURLEARI ▸</button>
+      <div class="reveal" id="rr3">
+        <div class="reader">
+          <div class="head"><div class="ava">◉</div><div class="nm">IRAKURLE LITERALA</div></div>
+          <span class="br">«Aurreztu dut, <b>beraz</b> bidaia egingo dut.» — orain dirua daukat, eta bidaia egin dezaket.</span>
+          <span class="br">…edo: «Bidaia egite<b>ko</b> aurreztu dut.» — bidaia zen helburua hasieratik.</span>
+          <p style="margin:6px 0 0;">Hau ez da kontrakoa, baina aldatu egiten du dena: plana zen, ala orain bururatu zaizu?</p>
+        </div>
+        <div class="confirm">
+          <span class="q2">Xehetasun txiki batek dena mugitu. Harrapatu zaitu?</span>
+          <div class="pills"><button class="pill bai" data-yes>BAI</button><button class="pill ez" data-no>EZ</button></div>
+          <div class="verdict"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">Harrapatzen zaitu nahi duenean. Horregatik: <b>itxi bidea zuk.</b> Esan irakurleari zein adar — ez utzi berari aukeratzen.</div>
+  </section>
+
+  <!-- ERRONKA 3 -->
+  <section class="panel" data-title="3" data-xp="3. ERRONKA">
+    <span class="tag" style="background:var(--lime); color:var(--ink);">3. ERRONKA</span>
+    <h2>Harrapaketa</h2>
+    <p class="big">Zure txanda orain. Harrapatu hutsuneak — <b>Irakurle Literalak bezala.</b></p>
+    <div class="legend">
+      <span class="lg l0">Harremana falta</span>
+      <span class="lg l1">Ideia itxi gabe</span>
+      <span class="lg l2">Aurrean egon beharra</span>
+    </div>
+
+    <span class="round-tag" style="background:var(--ink);">A · beste baten testua</span>
+    <div class="para">Atzo hara joan ginen. Jendea zegoen. Ezin izan genuen sartu. Beste batera. Ondo, baina garestia.</div>
+    <p class="mut">Markatu zati bakoitza: zer falta zaio irakurleari?</p>
+    <div id="mark-neutral"></div>
+    <button class="btn blue full" data-reveal="r3" style="margin-top:16px;">IRAKURLE LITERALAREN BERTSIOA ▸</button>
+    <div class="reveal" id="r3">
+      <div class="moves" style="margin-top:6px;">
+        <div class="move"><span class="n" style="background:var(--blue); color:#fff;">!</span><div><b><code>hara</code> — Aurrean egon beharra</b><span>Nora? Zuk bazenekien; irakurleak ez.</span></div></div>
+        <div class="move"><span class="n" style="background:var(--blue); color:#fff;">!</span><div><b><code>Jendea zegoen / Ezin izan genuen sartu</code> — Harremana falta</b><span>Jendea zegoelako? Ez du esaten.</span></div></div>
+        <div class="move"><span class="n" style="background:var(--blue); color:#fff;">!</span><div><b><code>Beste batera</code> — Ideia itxi gabe</b><span>Aditzik ez. Nora? Zer egin?</span></div></div>
+        <div class="move"><span class="n" style="background:var(--blue); color:#fff;">!</span><div><b><code>Ondo, baina garestia</code> — Ideia itxi gabe</b><span>Zer zegoen ondo? Zer zen garestia?</span></div></div>
+      </div>
+    </div>
+
+    <span class="round-tag" style="background:var(--coral); margin-top:24px;">B · zeurea</span>
+    <p class="big" style="margin-top:10px;">Hauek zure testukoak dira. Harrapatu, lehen bezala.</p>
+    <div id="mark-own"></div>
+    <div class="note">Hau ez da akatsa — hizketa da, paperean sartuta. Baina paperak ezin du zure burua irakurri. <b>Irakurle Literalak bezala.</b></div>
+  </section>
+
+  <!-- AMAIERA -->
+  <section class="panel" data-title="✓" data-xp="AMAITUTA">
+    <span class="tag" style="background:var(--lime); color:var(--ink);">AMAITUTA</span>
+    <h2>Egina.</h2>
+    <ul class="arc">
+      <li>Kodea ezagutzen duzu.</li>
+      <li>Irakurleak nola harrapatzen zaituen ikusi duzu.</li>
+      <li>Non gertatzen zaizun ere bai.</li>
+    </ul>
+    <div class="door">
+      <div class="big">HURRENGOA: ITXI BIDEA</div>
+      <p style="margin:0;">Marka bakoitzean, atea. Esan irakurleari zein harreman dagoen, eta <b>Irakurle Literalari aukerarik ez.</b></p>
+    </div>
+    <button class="reset" id="resetAll">Dena garbitu eta berriz hasi</button>
+  </section>
+
+  <div class="nav">
+    <button class="btn" id="prev" style="flex:.5; background:var(--paper);">←</button>
+    <button class="btn blue" id="next">HURRENGOA →</button>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY="erronka3_v1";
+  function load(){try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return{};}}
+  function save(s){try{localStorage.setItem(KEY,JSON.stringify(s));}catch(e){}}
+  var state=load();
+  if(!state.marks)state.marks={};
+  if(!state.caught)state.caught={};
+
+  var saveTimer;
+  function persist(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){save(state);},350);}
+
+  // confetti
+  var fx=document.getElementById("fx");
+  var COLORS=["#b4ef2e","#ff5b4e","#2f53ff","#ffcf33","#9a6bff"];
+  function burst(x,y){
+    for(var i=0;i<22;i++){
+      var c=document.createElement("div");
+      c.className="conf";
+      c.style.left=x+"px"; c.style.top=y+"px";
+      c.style.background=COLORS[i%COLORS.length];
+      c.style.borderRadius=(i%2?"50%":"2px");
+      fx.appendChild(c);
+      var ang=Math.random()*Math.PI*2, dist=60+Math.random()*120;
+      var dx=Math.cos(ang)*dist, dy=Math.sin(ang)*dist-60;
+      c.animate([
+        {transform:"translate(0,0) rotate(0deg)",opacity:1},
+        {transform:"translate("+dx+"px,"+(dy+260)+"px) rotate("+(Math.random()*720-360)+"deg)",opacity:0}
+      ],{duration:900+Math.random()*500,easing:"cubic-bezier(.2,.7,.3,1)"}).onfinish=function(){this.effect&&this.target.remove();};
+      setTimeout((function(el){return function(){el.remove();};})(c),1500);
+    }
+  }
+
+  // text inputs
+  document.querySelectorAll("[data-k]").forEach(function(el){
+    if(state[el.dataset.k]!=null)el.value=state[el.dataset.k];
+    el.addEventListener("input",function(){state[el.dataset.k]=el.value;persist();});
+  });
+
+  // reveals
+  document.querySelectorAll("[data-reveal]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var box=document.getElementById(btn.dataset.reveal);
+      if(!box)return;
+      box.classList.toggle("show");
+      if(box.classList.contains("show"))btn.style.display="none";
+    });
+  });
+
+  // duel confirm
+  function updateScore(){
+    var n=0;["0","1","2"].forEach(function(k){if(state.caught[k])n++;});
+    return n;
+  }
+  document.querySelectorAll(".duel").forEach(function(d){
+    var fk=d.dataset.fork;
+    var v=d.querySelector(".verdict");
+    var yes=d.querySelector("[data-yes]"), no=d.querySelector("[data-no]");
+    yes.addEventListener("click",function(e){
+      state.caught[fk]=true; persist();
+      v.className="verdict hit"; v.textContent="DI-DA! HARRAPATUTA ✕";
+      var r=e.target.getBoundingClientRect();
+      burst(r.left+r.width/2, r.top+r.height/2);
+      refreshHud();
+    });
+    no.addEventListener("click",function(){
+      v.className="verdict"; v.textContent="Begiratu: ez dago ‘beraz’ ez ‘-lako’. Lokarririk gabe → biak balio dute. Berriz?";
+    });
+  });
+
+  // marking
+  var LABELS=["Harremana falta","Ideia itxi gabe","Aurrean egon beharra"];
+  function build(boxId,frags,prefix){
+    var box=document.getElementById(boxId); if(!box)return;
+    frags.forEach(function(frag,i){
+      var id=prefix+i;
+      var row=document.createElement("div"); row.className="mrow";
+      var f=document.createElement("span"); f.className="frag"; f.textContent=frag;
+      var bts=document.createElement("div"); bts.className="mbtns";
+      LABELS.forEach(function(lab,li){
+        var b=document.createElement("button"); b.className="mb"; b.dataset.l=li; b.textContent=lab;
+        if(state.marks[id]===li)b.dataset.on="1";
+        b.addEventListener("click",function(e){
+          var was=state.marks[id];
+          if(was===li){delete state.marks[id];}
+          else{state.marks[id]=li;}
+          bts.querySelectorAll(".mb").forEach(function(x){x.dataset.on=(state.marks[id]==x.dataset.l)?"1":"";});
+          if(was===undefined && state.marks[id]!==undefined){
+            var r=e.target.getBoundingClientRect(); burst(r.left+r.width/2,r.top+r.height/2);
+          }
+          persist(); refreshHud();
+        });
+        bts.appendChild(b);
+      });
+      row.appendChild(f); row.appendChild(bts); box.appendChild(row);
+    });
+  }
+  build("mark-neutral",["“hara”","“Jendea zegoen. Ezin izan genuen sartu.”","“Beste batera.”","“Ondo, baina garestia.”"],"n");
+  build("mark-own",["“eta txar?”","“Hiru ebaluazioekin aukera gehiago dauzkagu.”","“azterketa gehiago egiteko denbora gutxiagotan”"],"o");
+
+  function countMarks(){var n=0;for(var k in state.marks){if(state.marks.hasOwnProperty(k))n++;}return n;}
+
+  // navigation + HUD
+  var panels=[].slice.call(document.querySelectorAll(".panel"));
+  var prog=document.getElementById("prog"), xpl=document.getElementById("xplabel"), hs=document.getElementById("hudscore");
+  var idx=0;
+  function refreshHud(){
+    prog.style.width=(idx/(panels.length-1)*100)+"%";
+    xpl.textContent=panels[idx].dataset.xp||"";
+    if(idx===2){hs.textContent="HARRAPATUTA "+updateScore()+"/3";}
+    else if(idx===3){hs.textContent="HARRAPATUTA "+countMarks();}
+    else{hs.textContent="";}
+  }
+  function go(i){
+    idx=Math.max(0,Math.min(panels.length-1,i));
+    panels.forEach(function(p,j){p.classList.toggle("active",j===idx);});
+    document.getElementById("prev").style.visibility=(idx===0)?"hidden":"visible";
+    document.getElementById("next").textContent=(idx===panels.length-1)?"BUKATU ✓":"HURRENGOA →";
+    refreshHud();
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  document.getElementById("prev").addEventListener("click",function(){go(idx-1);});
+  document.getElementById("next").addEventListener("click",function(){if(idx<panels.length-1)go(idx+1);else burst(window.innerWidth/2,160);});
+  go(0);
+
+  document.getElementById("resetAll").addEventListener("click",function(){
+    if(!confirm("Dena garbitu?"))return;
+    state={marks:{},caught:{}}; save(state);
+    document.querySelectorAll("[data-k]").forEach(function(el){el.value="";});
+    document.querySelectorAll(".mb").forEach(function(b){b.dataset.on="";});
+    document.querySelectorAll(".reveal").forEach(function(r){r.classList.remove("show");});
+    document.querySelectorAll("[data-reveal]").forEach(function(b){b.style.display="";});
+    document.querySelectorAll(".verdict").forEach(function(x){x.textContent="";x.className="verdict";});
+    go(0);
+  });
+})();
+</script>
+</body>
+</html>
